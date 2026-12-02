@@ -4,7 +4,9 @@ import { Reveal } from '@/components/Client';
 import Header from '@/components/Header';
 import { Footer } from '@/components/sections';
 import { WhatsAppIcon } from '@/components/ui';
-import { company, tel } from '@/lib/data';
+import JsonLd from '@/components/JsonLd';
+import { company } from '@/lib/data';
+import { DEFAULT_DESCRIPTION, keywords, LOCALE, organizationLd, websiteLd } from '@/lib/seo';
 import './globals.css';
 
 const poppins = Poppins({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-poppins', display: 'swap' });
@@ -15,33 +17,39 @@ const dmMono = DM_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '
 export const metadata: Metadata = {
   metadataBase: new URL(company.url),
   title: {
-    default: 'ConstructXR — VR Walkthroughs, PropXR & Real Estate Visualization Studio',
+    default: 'ConstructXR — VR Walkthroughs & Real Estate Visualization',
     template: '%s | ConstructXR',
   },
-  description: company.description,
-  openGraph: { type: 'website', siteName: 'ConstructXR', images: ['/img/building.jpg'] },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: company.name,
+  keywords,
+  authors: [{ name: company.name, url: company.url }],
+  creator: company.name,
+  publisher: company.name,
+  category: 'Real estate technology',
+  referrer: 'origin-when-cross-origin',
+  // stop iOS from turning numbers and addresses into its own links; ours are explicit
+  formatDetection: { telephone: false, email: false, address: false },
+  openGraph: { type: 'website', siteName: company.name, locale: LOCALE, url: '/' },
+  twitter: { card: 'summary_large_image' },
+  // Search Console / Bing Webmaster verification codes, set in the host's environment variables
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : undefined,
+  },
 };
-export const viewport: Viewport = { themeColor: '#24332c' };
+export const viewport: Viewport = { themeColor: '#24332c', colorScheme: 'light' };
 
 // Runs before paint: enables reveal animations and decides whether to show the intro loader.
 const boot = `(function(){var d=document.documentElement;d.classList.add('js');try{if(location.hash||sessionStorage.getItem('cxr-loaded'))d.classList.add('skip-loader')}catch(e){}})()`;
 
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'ProfessionalService',
-  name: company.name,
-  url: company.url,
-  email: company.email,
-  telephone: company.phones.map(tel),
-  description: company.description,
-};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${poppins.variable} ${instrument.variable} ${manrope.variable} ${dmMono.variable}`} suppressHydrationWarning>
+    <html lang="en-IN" className={`${poppins.variable} ${instrument.variable} ${manrope.variable} ${dmMono.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: boot }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        <JsonLd data={[organizationLd, websiteLd]} />
       </head>
       <body>
         <a href="#main" className="fixed top-[-60px] left-3 z-[300] rounded-md bg-sand px-3.5 py-2.5 text-forest-d focus:top-3">

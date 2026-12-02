@@ -86,13 +86,13 @@ export function Packages({ highlight }: { highlight?: string }) {
           }
           lede={
             highlight
-              ? `${bySlug[highlight].name} is part of ${list.length === 1 ? 'this kit' : 'these kits'} — connected services, quoted together.`
-              : 'Services that work harder together — three kits built around how projects are actually launched, sold and experienced.'
+              ? `${bySlug[highlight].name} is part of ${list.length === 1 ? 'this kit' : 'these kits'} — connected services, quoted together for your project.`
+              : 'Services that work harder together — three kits built around how projects are launched, sold and experienced. Each is quoted to your project.'
           }
         />
         <div className="border-t border-line-d">
           {list.map((p) => (
-            <article key={p.name} className="rv grid grid-cols-[32px_1fr] items-center gap-x-[clamp(20px,4vw,56px)] gap-y-6 border-b border-line-d py-8 md:grid-cols-[56px_1fr_auto_auto]">
+            <article key={p.name} className="rv grid grid-cols-[32px_1fr] items-center gap-x-[clamp(20px,4vw,56px)] gap-y-6 border-b border-line-d py-8 md:grid-cols-[56px_1fr_auto]">
               <span className="self-start pt-3.5 font-mono text-xs text-sand">{pad(packages.indexOf(p) + 1)}</span>
               <div>
                 <h3 className="font-serif text-[clamp(30px,3.6vw,46px)] leading-none">{p.name}</h3>
@@ -105,16 +105,33 @@ export function Packages({ highlight }: { highlight?: string }) {
                   ))}
                 </div>
               </div>
-              <div className="col-start-2 grid justify-items-start gap-1 md:col-start-auto md:justify-items-end">
-                <span className="label">Starting from</span>
-                <strong className="font-serif text-[clamp(36px,4vw,54px)] leading-none font-normal whitespace-nowrap">{p.price}</strong>
-                <span className="label">Onwards</span>
-              </div>
               <a className="btn btn-sand btn-sm col-start-2 justify-self-start md:col-start-auto" href="#contact" data-pick={p.name}>
-                Enquire <Arrow />
+                Get kit pricing <Arrow />
               </a>
             </article>
           ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Mid-page call to action. */
+export function CtaBand({ title, text, pick }: { title: React.ReactNode; text: string; pick?: string }) {
+  return (
+    <section className="bg-sand text-forest-d">
+      <div className="wrap rv grid items-center gap-6 py-[clamp(40px,6vw,72px)] md:grid-cols-[1.4fr_auto]">
+        <div>
+          <h2 className="font-serif text-[clamp(32px,3.8vw,52px)] leading-[1.02] [&_em]:text-forest">{title}</h2>
+          <p className="mt-3 max-w-[56ch] text-[16px] text-forest-d/80">{text}</p>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          <a className="btn" href="#contact" data-pick={pick}>
+            Get a custom quote <Arrow />
+          </a>
+          <a className="btn btn-ghost" href={`https://wa.me/${company.whatsapp}?text=${encodeURIComponent('Hi ConstructXR, I would like to discuss a project.')}`} target="_blank" rel="noopener">
+            WhatsApp us
+          </a>
         </div>
       </div>
     </section>
@@ -126,13 +143,28 @@ export function Contact({ selected }: { selected: string }) {
   const dt = 'pt-1 font-mono text-[11px] tracking-[0.18em] text-sand uppercase';
   return (
     <section className="sec on-dark bg-forest-d" id="contact" data-dark>
-      <div className="wrap grid items-start gap-[clamp(32px,6vw,96px)] md:grid-cols-2">
+      <div className="wrap grid items-start gap-[clamp(32px,6vw,96px)] lg:grid-cols-2">
         <div className="rv">
-          <p className="label mb-[18px]">Start a project</p>
+          <p className="label mb-[18px]">Get a custom quote</p>
           <h2 className="h1">
-            Experience Before You <em>Build.</em>
+            Let’s plan your <em>project.</em>
           </h2>
-          <p className="lede mt-[22px]">Tell us about your project and we’ll come back with a scope and a quote. Prefer to talk? Call or message us directly.</p>
+          <p className="lede mt-[22px]">Every project is different, so every quote is too. Tell us a little about yours and we’ll recommend the right mix of services — no obligation.</p>
+          <ol className="mt-9 grid gap-4">
+            {[
+              ['Tell us about the project', 'Where it is, and what you want buyers to experience.'],
+              ['We recommend a scope', 'The services that fit your launch, sales office or campaign.'],
+              ['You get a tailored quote', 'Clear deliverables and timelines, priced for your project.'],
+            ].map(([t, d], i) => (
+              <li key={t} className="grid grid-cols-[36px_1fr] items-baseline">
+                <span className="font-mono text-xs text-sand">{pad(i + 1)}</span>
+                <span>
+                  <strong className="font-serif text-2xl font-normal">{t}</strong>
+                  <span className="block text-[15px] text-cream/70">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
           <dl className="mt-9 border-t border-line-d">
             <div className={row}>
               <dt className={dt}>Phone</dt>
@@ -177,7 +209,7 @@ export function Footer() {
     <footer className="on-dark border-t border-line-d bg-forest-d pt-16 pb-7">
       <div className="wrap grid gap-8 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.1fr]">
         <div>
-          <Brand accent />
+          <Brand />
           <p className="mt-4 max-w-[34ch] text-[14.5px] text-cream/65">Transforming ideas into immersive reality. A proptech &amp; visualization studio for developers, architects and property brands.</p>
         </div>
         <div className={col}>
@@ -194,6 +226,7 @@ export function Footer() {
           <Link href="/#packages">Package deals</Link>
           <Link href="/#process">How we work</Link>
           <Link href="/#faq">FAQ</Link>
+          <Link href="/blog">Blog</Link>
         </div>
         <div className={col}>
           <p className="label mb-2">Contact</p>
@@ -208,9 +241,7 @@ export function Footer() {
       </div>
       <div className="wrap mt-14 flex items-center gap-[2.2vw] overflow-hidden text-cream/10" aria-hidden="true">
         <Mark className="h-[clamp(48px,11.5vw,150px)] w-auto flex-none fill-current" />
-        <span className="font-brand text-[clamp(48px,12.6vw,164px)] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap">
-          Construct<b className="font-bold">XR</b>
-        </span>
+        <span className="font-brand text-[clamp(48px,12.6vw,164px)] leading-none font-bold tracking-[-0.03em] whitespace-nowrap">ConstructXR</span>
       </div>
       <div className="wrap mt-7 flex flex-wrap justify-between gap-4 border-t border-line-d pt-[18px] font-mono text-[11px] tracking-[0.16em] text-cream/55 uppercase">
         <span>© {new Date().getFullYear()} ConstructXR</span>

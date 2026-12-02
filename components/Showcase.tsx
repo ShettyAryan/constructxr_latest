@@ -7,7 +7,7 @@
    image rotates out of frame and the next one swings down into place.        */
 
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { services, pad } from '@/lib/data';
 import { Arrow, Head } from './ui';
 
@@ -22,23 +22,16 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
 
+/* How much bigger the orbiting devices are drawn than the size the orbit is fitted for. */
+const DEV_SCALE = 1.5;
+/* Where each label sits below its device's centre, as a fraction of the device box
+   (each artwork has a different height). */
+const LABEL_OFFSET = [0.37, 0.37, 0.27, 0.25, 0.34, 0.37];
+
 /* The six orbiting devices, in catalog order. */
 const devices = [
   // 01 VR headset
-  <svg key="vr" viewBox="0 0 200 160">
-    <path d="M30 78C30 18 170 18 170 78" fill="none" stroke="#d9c9a8" strokeWidth="9" strokeLinecap="round" />
-    <path d="M100 30v30" stroke="#d9c9a8" strokeWidth="9" strokeLinecap="round" />
-    <rect x="14" y="58" width="172" height="78" rx="36" fill="#f6f2ea" />
-    <path d="M84 136q16-16 32 0Z" fill="#24332c" />
-    <rect x="26" y="70" width="148" height="50" rx="25" fill="#e6dfd0" />
-    <rect x="40" y="80" width="34" height="30" rx="15" fill="#1a2620" />
-    <rect x="126" y="80" width="34" height="30" rx="15" fill="#1a2620" />
-    <circle cx="51" cy="95" r="4" fill="#4a82f7" />
-    <circle cx="64" cy="95" r="4" fill="#52605a" />
-    <circle cx="137" cy="95" r="4" fill="#52605a" />
-    <circle cx="150" cy="95" r="4" fill="#4a82f7" />
-    <circle cx="100" cy="95" r="5" fill="#1a2620" />
-  </svg>,
+  <img key="vr" className="dv-photo dv-vr" src="/img/vr-device.webp" alt="" draggable={false} />,
   // 02 tablet — PropXR archviz
   <div key="tablet" className="dv dv-tablet">
     <div className="dv__scr">
@@ -60,25 +53,7 @@ const devices = [
     <div className="dv__base" />
   </div>,
   // 04 drone
-  <svg key="drone" viewBox="0 0 220 160">
-    <path d="M110 78 44 50M110 78 176 50M110 82 62 104M110 82 158 104" stroke="#d9c9a8" strokeWidth="7" strokeLinecap="round" />
-    <path d="M88 96v26M132 96v26M78 124h22M120 124h22" stroke="#d9c9a8" strokeWidth="5" strokeLinecap="round" />
-    <rect x="80" y="62" width="60" height="36" rx="16" fill="#f6f2ea" />
-    <rect x="94" y="92" width="32" height="22" rx="8" fill="#1a2620" />
-    <circle cx="110" cy="103" r="6" fill="#4a82f7" />
-    <g fill="#f6f2ea">
-      <rect x="38" y="40" width="12" height="14" rx="4" />
-      <rect x="170" y="40" width="12" height="14" rx="4" />
-      <rect x="56" y="96" width="12" height="12" rx="4" />
-      <rect x="152" y="96" width="12" height="12" rx="4" />
-    </g>
-    <g fill="#f6f2ea" opacity=".55">
-      <ellipse className="rotor" cx="44" cy="38" rx="34" ry="5" />
-      <ellipse className="rotor" cx="176" cy="38" rx="34" ry="5" />
-      <ellipse className="rotor" cx="62" cy="94" rx="30" ry="4.5" />
-      <ellipse className="rotor" cx="158" cy="94" rx="30" ry="4.5" />
-    </g>
-  </svg>,
+  <img key="drone" className="dv-photo dv-drone" src="/img/drone-device.webp" alt="" draggable={false} />,
   // 05 screen — video walkthrough
   <div key="screen" className="dv dv-screen">
     <div className="dv__scr">
@@ -109,6 +84,7 @@ export default function Showcase() {
     const root = rootRef.current!;
     const sticky = root.querySelector<HTMLElement>('.sc__sticky')!;
     const ring = root.querySelector<HTMLElement>('.sc__ring')!;
+    const hero = root.querySelector<HTMLElement>('.sc__hero')!;
     const devs = [...root.querySelectorAll<HTMLElement>('.sc__dev')];
     const photos = [...root.querySelectorAll<HTMLElement>('.sc__photo')];
     const infos = [...root.querySelectorAll<HTMLElement>('.sc__panel')];
@@ -116,7 +92,7 @@ export default function Showcase() {
     const wa = document.querySelector<HTMLElement>('[data-wa]');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    let L = { vw: 0, vh: 0, dev: 0, pw: 0, ph: 0, rx: 0, ry: 0, hx: 0, hy: 0, R: 0, sy: 0 };
+    let L = { vw: 0, vh: 0, dev: 0, pw: 0, ph: 0, rx: 0, ry: 0, hx: 0, hy: 0, R: 0, sx: 0, sy: 0 };
     let unit = 1; // px of scroll per step
     let target = 0; // scroll position, in steps
     let cur: number | null = null; // smoothed position
@@ -134,25 +110,59 @@ export default function Showcase() {
       const vw = sticky.clientWidth;
       const vh = sticky.clientHeight;
       const mobile = vw <= 760;
+      // Stage layouts: "side" = short landscape screens (phones turned sideways): photo left, info right.
+      // "tall" = portrait tablets: a taller photo, info in two rows. Otherwise photo above info.
+      const side = vw > vh * 1.3 && vh < 560;
+      const tall = !mobile && !side && vh > vw;
+      root.classList.toggle('is-side', side);
+      root.classList.toggle('is-tall', tall);
       const hdr = mobile ? 62 : 72;
-      const dev = mobile ? clamp(vw * 0.21, 72, 92) : clamp(vh * 0.18, 116, 170);
-      const gut = mobile ? 16 : 48;
-      const pw = Math.min(vw - gut * 2, 1200);
-      const ph = mobile ? Math.round(vh * 0.36) : Math.round(Math.min(vh * 0.52, pw * 0.5));
-      const top = hdr + (mobile ? 10 : 14);
+      let dev = mobile ? clamp(vw * 0.27, 92, 118) : clamp(Math.min(vh * 0.26, vw * 0.15), 150, 236);
+      const gut = side ? 24 : mobile ? 16 : 48;
+      const top = hdr + (mobile || side ? 10 : 14);
+      let pw = Math.min(vw - gut * 2, 1200);
+      let ph = mobile ? Math.round(Math.min(vh * (vh < 700 ? 0.36 : 0.44), pw * 1.05)) : tall ? Math.round(Math.min(vh * 0.48, pw * 0.72)) : Math.round(Math.min(vh * 0.52, pw * 0.5));
+      let sx = vw / 2;
+      if (side) {
+        pw = Math.round((vw - gut * 2) * 0.5);
+        ph = Math.round(Math.min(vh - top - 58, pw * 0.72));
+        sx = gut + pw / 2;
+        const infoLeft = gut + pw + 26;
+        root.style.setProperty('--info-left', infoLeft + 'px');
+        root.style.setProperty('--info-w', vw - infoLeft - gut + 'px');
+      }
+      // Fit the orbit: devices (and their labels) must clear the header, the bottom edge
+      // and the headline block. If they can't, shrink the devices a little and retry.
+      const heroH = hero.offsetHeight;
+      let hy = vh / 2;
+      let ry = 0;
+      for (let k = 0; k < 14; k++) {
+        const topC = hdr + dev * 0.36 + 6; // highest a device centre may sit
+        const botC = vh - dev * 0.4 - 22; // lowest, leaving room for its label
+        hy = (topC + botC) / 2;
+        const hi = (botC - topC) / 2;
+        const lo = heroH / 2 + dev * 0.4 + (mobile ? 14 : 24); // top device's label clears the headline
+        ry = clamp(mobile ? vh * 0.34 : vh * 0.35, lo, Math.max(lo, hi));
+        if (lo <= hi || dev <= (mobile ? 76 : 120)) break;
+        dev *= 0.94;
+      }
+      root.style.setProperty('--hero-y', hy + 'px');
+      // The orbit above is sized for the base device; the devices themselves render at 2×.
+      dev *= DEV_SCALE;
       L = {
         vw, vh, dev, pw, ph,
-        rx: mobile ? vw * 0.32 : Math.min(vw * 0.37, 580),
-        ry: mobile ? Math.min(vh * 0.33, 290) : Math.min(vh * 0.33, 320),
+        rx: mobile ? vw * 0.34 : Math.min(vw * 0.385, 640),
+        ry,
         hx: vw / 2,
-        hy: vh / 2 + (mobile ? 6 : 8),
+        hy,
         R: mobile ? vw * 1.6 : Math.max(vw, vh * 1.2) * 1.15,
+        sx,
         sy: top + ph / 2,
       };
       root.style.setProperty('--dev', dev + 'px');
       root.style.setProperty('--pw', pw + 'px');
       root.style.setProperty('--ph', ph + 'px');
-      root.style.setProperty('--info-top', top + ph + (mobile ? 18 : 28) + 'px');
+      root.style.setProperty('--info-top', (side ? top : top + ph + (mobile ? 18 : 28)) + 'px');
       unit = (root.offsetHeight - vh) / (N + TAIL);
       read();
     };
@@ -174,7 +184,7 @@ export default function Showcase() {
       const phi = wrap(auto) * (1 - t) - p * STEP;
 
       // ring geometry: small ellipse around the headline → huge circle whose lowest point is the stage
-      const cx = L.hx;
+      const cx = lerp(L.hx, L.sx, t);
       const cy = lerp(L.hy, L.sy - L.R, t);
       const rx = lerp(L.rx, L.R, t);
       const ry = lerp(L.ry, L.R, t);
@@ -201,7 +211,7 @@ export default function Showcase() {
         else {
           d.style.visibility = 'visible';
           d.style.opacity = String(devO);
-          d.style.zIndex = String(5 + Math.round(Math.cos(a) * 3));
+          d.style.zIndex = String(1 + Math.round(Math.cos(a) * 0.5 + 0.5)); // always under the headline
           d.style.transform = `translate3d(${x}px,${y}px,0) rotate(${tilt}deg) scale(${depth * (1 + t * 1.6)})`;
         }
 
@@ -265,16 +275,16 @@ export default function Showcase() {
         <div className="sc__ring" />
 
         <div className="sc__hero">
-          <p className="label">Proptech &amp; Visualization Studio</p>
+          <p className="label">For developers, architects &amp; property brands</p>
           <h1>
             Experience it <em>before it’s built.</em>
           </h1>
           <p className="sc__sub">
-            VR walkthroughs, interactive archviz, digital sales kits, drone films and brochures — six connected services that help developers sell spaces that don’t exist yet.
+            We turn your drawings into VR walkthroughs, interactive 3D, digital sales kits, drone films and brochures — so customers understand your project faster and buy with confidence.
           </p>
           <div className="sc__cta">
             <a className="btn btn-sand" href="#contact">
-              Get a quote <Arrow />
+              Get a custom quote <Arrow />
             </a>
             <button className="btn btn-ghost" type="button" onClick={go(0)}>
               Explore services
@@ -285,7 +295,7 @@ export default function Showcase() {
         {services.map((s, i) => (
           <button key={s.slug} className="sc__dev" type="button" onClick={go(i)} aria-label={s.name}>
             <span className="sc__art">{devices[i]}</span>
-            <span className="sc__lab">
+            <span className="sc__lab" style={{ '--lab': LABEL_OFFSET[i] } as CSSProperties}>
               <i>{pad(i + 1)}</i>
               {s.name}
             </span>
@@ -317,12 +327,20 @@ export default function Showcase() {
               </div>
               <p className="sc__desc">{s.intro}</p>
               <div className="sc__buy">
-                <span className="label">Starting from</span>
-                <strong>{s.price}</strong>
-                <span className="label">{s.unit}</span>
-                <Link className="btn btn-sand btn-sm" href={`/services/${s.slug}`}>
-                  Explore service <Arrow />
-                </Link>
+                <span className="label">Ideal for</span>
+                <ul>
+                  {s.idealFor.slice(0, 2).map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
+                <div className="sc__btns">
+                  <a className="btn btn-sand btn-sm" href="#contact" data-pick={s.name}>
+                    Get a quote <Arrow />
+                  </a>
+                  <Link className="btn btn-ghost btn-sm" href={`/services/${s.slug}`}>
+                    Learn more
+                  </Link>
+                </div>
               </div>
             </article>
           ))}

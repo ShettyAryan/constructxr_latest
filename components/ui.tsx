@@ -1,27 +1,34 @@
-import Link from 'next/link';
+import PageLink from './PageLink';
 
-/** ConstructXR logo mark — traced from the brand logo, inherits text colour. */
+/** ConstructXR logo mark — the hexagonal "C" with the cube inside. Inherits text colour. */
+export const MARK_PATHS = {
+  outer: 'M287 0 574 166 505 205 287 81 69 204V448L287 571 505 447 574 486 287 652 0 486V166Z',
+  inner: [
+    'M287 139 413 210 287 282 161 210Z',
+    'M287 370 413 442 287 513 161 442Z',
+    'M117 233 176 267V391L117 424Z',
+    'M457 233V424L398 391V267Z',
+  ],
+};
+
 export function Mark({ className = '' }: { className?: string }) {
   return (
-    <svg className={`mark ${className}`} viewBox="0 0 843 1107" aria-hidden="true">
-      <path className="mark__o" d="M421 0 843 223V886L722 821V293L421 133 121 293V815L421 973V1107L0 886V223Z" />
-      <path className="mark__i" d="M421 213 610 314 421 416 233 314Z" />
-      <path className="mark__i" d="M194 333 312 398V711L194 776Z" />
-      <path className="mark__i" d="M648 333V776L530 711V398Z" />
-      <path className="mark__i" d="M421 694 610 796 421 896 233 796Z" />
+    <svg className={`mark ${className}`} viewBox="0 0 574 652" aria-hidden="true">
+      <path className="mark__o" d={MARK_PATHS.outer} />
+      {MARK_PATHS.inner.map((d) => (
+        <path key={d} className="mark__i" d={d} />
+      ))}
     </svg>
   );
 }
 
-/** Logo + "ConstructXR" wordmark in Poppins. */
-export function Brand({ accent = false }: { accent?: boolean }) {
+/** Logo + "ConstructXR" wordmark in Poppins Bold, as in the brand logo. */
+export function Brand() {
   return (
-    <Link href="/" aria-label="ConstructXR home" className="inline-flex items-center gap-2.5">
+    <PageLink href="/" aria-label="ConstructXR home" className="inline-flex items-center gap-2.5">
       <Mark className="h-[30px] w-auto flex-none fill-current" />
-      <span className="font-brand text-xl leading-none font-semibold tracking-[-0.01em]">
-        Construct<b className={`font-bold ${accent ? 'text-sand' : ''}`}>XR</b>
-      </span>
-    </Link>
+      <span className="font-brand text-xl leading-none font-bold tracking-[-0.01em]">ConstructXR</span>
+    </PageLink>
   );
 }
 

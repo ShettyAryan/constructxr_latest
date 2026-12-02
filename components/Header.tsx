@@ -5,18 +5,21 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { services, pad } from '@/lib/data';
 import { Arrow, Brand } from './ui';
+import PageLink from './PageLink';
 
 const links = [
   ['Packages', '/#packages'],
   ['Process', '/#process'],
   ['About', '/#about'],
   ['FAQ', '/#faq'],
+  ['Blog', '/blog'],
 ];
 
 export default function Header() {
   const pathname = usePathname();
   const [dark, setDark] = useState(true); // every page opens on a dark hero
   const [open, setOpen] = useState(false);
+  const [dropShut, setDropShut] = useState(false);
 
   // light text while the header sits over a dark section
   useEffect(() => {
@@ -58,18 +61,24 @@ export default function Header() {
         }`}
       >
         <div className="mx-auto flex h-full w-[min(100%-2*var(--gut),1320px)] items-center gap-7">
-          <Brand accent={onDark} />
+          <Brand />
           <nav aria-label="Primary" className="ml-auto hidden items-center gap-7 text-[14.5px] font-medium lg:flex">
-            <div className="group relative">
+            {/* After picking a service the menu stays shut until the pointer leaves it. */}
+            <div className={`relative ${dropShut ? '' : 'group'}`} onMouseLeave={() => setDropShut(false)}>
               <Link href="/#services" className={underline}>
                 Services
               </Link>
               <div className="invisible absolute top-full -left-5 min-w-[250px] translate-y-2 rounded-[14px] border border-line bg-cream p-2.5 text-forest opacity-0 shadow-[0_24px_60px_-20px_rgba(26,38,32,0.35)] transition-all duration-200 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
                 {services.map((s, i) => (
-                  <Link key={s.slug} href={`/services/${s.slug}`} className="flex items-baseline gap-3.5 rounded-lg px-3 py-2 hover:bg-paper">
+                  <PageLink
+                    key={s.slug}
+                    href={`/services/${s.slug}`}
+                    onClick={() => setDropShut(true)}
+                    className="flex items-baseline gap-3.5 rounded-lg px-3 py-2 hover:bg-paper"
+                  >
                     <i className="font-mono text-[11px] text-mute not-italic">{pad(i + 1)}</i>
                     {s.name}
-                  </Link>
+                  </PageLink>
                 ))}
               </div>
             </div>
@@ -99,10 +108,10 @@ export default function Header() {
         <div className="on-dark fixed inset-0 z-[90] overflow-auto bg-forest px-[var(--gut)] pt-[calc(var(--hdr)+24px)] pb-8 lg:hidden">
           <p className="label mb-2.5">Services</p>
           {services.map((s, i) => (
-            <Link key={s.slug} href={`/services/${s.slug}`} onClick={() => setOpen(false)} className="flex items-baseline gap-3.5 border-b border-line-d py-2.5 font-serif text-[34px] leading-[1.1]">
+            <PageLink key={s.slug} href={`/services/${s.slug}`} onClick={() => setOpen(false)} className="flex items-baseline gap-3.5 border-b border-line-d py-2.5 font-serif text-[34px] leading-[1.1]">
               <i className="font-mono text-[11px] text-sand not-italic">{pad(i + 1)}</i>
               {s.name}
-            </Link>
+            </PageLink>
           ))}
           <div className="my-6 flex flex-wrap gap-x-6 gap-y-2 font-medium">
             {links.map(([label, href]) => (
