@@ -72,7 +72,7 @@ export function Packages({ highlight }: { highlight?: string }) {
     <section className="sec on-dark bg-forest" id="packages" data-dark>
       <div className="wrap">
         <SecHead
-          label="Bundled services"
+          label="Bundled Services"
           title={
             highlight ? (
               <>
